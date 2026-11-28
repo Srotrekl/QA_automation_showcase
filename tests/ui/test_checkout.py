@@ -7,7 +7,7 @@ Regression test ověřuje správnost celkové ceny.
 
 import allure
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from pages.cart_page import CartPage
 from pages.checkout_page import CheckoutPage
@@ -106,6 +106,8 @@ class TestCheckoutPricing:
 
         # Spočítej expected total z cen v košíku
         cart = CartPage(logged_in_page)
+        # The inventory page uses the same price class, so wait for the cart first
+        expect(logged_in_page.locator(CartPage.CART_ITEM)).to_have_count(2)
         cart_prices = cart.get_item_prices()
         expected_total = sum(cart_prices)
 

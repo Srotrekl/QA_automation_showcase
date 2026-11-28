@@ -10,7 +10,7 @@ from pathlib import Path
 
 import allure
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from config.settings import settings
 from pages.inventory_page import InventoryPage
@@ -44,10 +44,13 @@ class TestLoginSmoke:
 
     def test_login_page_elements_visible(self, login_page: LoginPage) -> None:
         """Všechny elementy login stránky jsou viditelné — logo, inputy, button."""
-        assert login_page.is_logo_visible(), "Logo není viditelné"
-        assert login_page.is_username_input_visible(), "Username input není viditelný"
-        assert login_page.is_password_input_visible(), "Password input není viditelný"
-        assert login_page.is_login_button_visible(), "Login button není viditelný"
+        for selector in (
+            LoginPage.LOGO,
+            LoginPage.USERNAME_INPUT,
+            LoginPage.PASSWORD_INPUT,
+            LoginPage.LOGIN_BUTTON,
+        ):
+            expect(login_page.page.locator(selector)).to_be_visible()
 
 
 @allure.feature("Login")

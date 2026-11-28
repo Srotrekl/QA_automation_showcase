@@ -4,6 +4,8 @@ Smoke test ověřuje zobrazení přidaných položek.
 Regression test ověřuje odebrání položky z košíku.
 """
 
+import re
+
 import allure
 import pytest
 from playwright.sync_api import Page, expect
@@ -62,4 +64,4 @@ class TestCart:
         cart.continue_shopping()
 
         # Ověř že jsme zpět na inventory
-        assert "inventory.html" in logged_in_page.url
+        expect(logged_in_page).to_have_url(re.compile(r"inventory\.html"))

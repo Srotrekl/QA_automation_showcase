@@ -4,6 +4,8 @@ Smoke testy ověřují zobrazení produktů a přidání do košíku.
 Regression testy pokrývají sorting, více produktů v košíku, detail, cross-browser.
 """
 
+import re
+
 import allure
 import pytest
 from playwright.sync_api import BrowserType, Page, Playwright, expect
@@ -70,10 +72,10 @@ class TestInventoryRegression:
         first_product_name = inventory.get_product_names()[0]
         inventory.click_product(first_product_name)
         # Detail stránka má jiný URL pattern
-        assert "inventory-item" in logged_in_page.url
+        expect(logged_in_page).to_have_url(re.compile("inventory-item"))
         # Zpět na inventory
         logged_in_page.go_back()
-        assert "inventory.html" in logged_in_page.url
+        expect(logged_in_page).to_have_url(re.compile(r"inventory\.html"))
 
 
 @allure.feature("Inventory")
