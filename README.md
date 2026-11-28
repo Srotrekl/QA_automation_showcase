@@ -2,12 +2,18 @@
 
 [![CI](https://github.com/Srotrekl/QA_automation_showcase/actions/workflows/tests.yml/badge.svg)](https://github.com/Srotrekl/QA_automation_showcase/actions/workflows/tests.yml)
 [![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-41%20passed-brightgreen)](#test-coverage)
+[![Tests](https://img.shields.io/badge/tests-41-blue)](#test-coverage)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 End-to-end UI and REST API test suite for **SauceDemo** and **Restful Booker** — pytest, Playwright, Allure reporting, Postman/Newman, CI/CD on every push.
 
-**41 tests · UI + API · 2 browsers in CI · real bug found & documented**
+**41 tests · UI + API · 2 browsers in CI · documented bug report**
+
+---
+
+## Why I built this
+
+UI and API checks are a large part of everyday test automation. I built this project to practise Playwright with Page Objects and REST API testing with pytest, including writing up a defect that the tests cover.
 
 ---
 
@@ -21,7 +27,7 @@ End-to-end UI and REST API test suite for **SauceDemo** and **Restful Booker** �
 | **Reporting** | Allure with step-level detail, screenshots on failure |
 | **CI/CD** | GitHub Actions: 2-browser matrix (Chromium, Firefox), Allure artifacts |
 | **Tool breadth** | Same API domain tested twice — pytest/requests + Postman/Newman |
-| **Bug reporting** | Real defect found, documented with reproduction steps and severity |
+| **Bug reporting** | Defect documented with reproduction steps and severity |
 
 ---
 
@@ -94,7 +100,7 @@ pytest -m negative       # Negative scenarios
 
 ![Allure report – 41 tests, 100% passed](docs/assets/allure-overview.png)
 
-*41 test cases (24 UI + 16 API), 100% passed, grouped by Features by stories.*
+*Allure overview from an earlier local run, grouped by Features by stories.*
 
 ```bash
 pytest --alluredir=allure-results
@@ -121,7 +127,7 @@ Full coverage matrix: [docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md)
 
 ## Real Findings
 
-Tests are not just coverage metrics — the suite found a real defect in the test target:
+The suite covers a defect of the SauceDemo `problem_user` account, which is broken on purpose for testing practice:
 
 | ID | Description | Severity | Report |
 |---|---|---|---|
@@ -151,7 +157,24 @@ newman run postman/Restful_Booker.postman_collection.json -e postman/environment
 
 ---
 
+## What I learned
+
+- Page Objects keep locators in one place, so a change in the page is fixed once instead of in every test.
+- A strict `xfail` test can document a known defect (BUG-001) without turning the suite red, and it reports when the defect disappears.
+- `locator.count()` does not wait for the page to render, which can make a test fail intermittently. Playwright `expect` assertions retry and are safer.
+
+## How I built it
+
+This is a self-study project built with AI assistance (Claude Code). I designed the test scenarios, gave the instructions, and reviewed and verified the results.
+
+## What I'd improve next
+
+- Replace immediate `count()` checks with `expect` assertions and get CI green again.
+- Remove `continue-on-error` from the Postman job so a failing collection fails the build.
+
+---
+
 ## Author
 
-**Steve Rotrekl** — QA Automation Engineer
+**Steve Rotrekl**, QA Tester
 [LinkedIn](https://linkedin.com/in/steve-rotrekl) · [GitHub](https://github.com/Srotrekl)
