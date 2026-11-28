@@ -6,7 +6,7 @@ Regression test ověřuje odebrání položky z košíku.
 
 import allure
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from pages.cart_page import CartPage
 from pages.inventory_page import InventoryPage
@@ -29,6 +29,7 @@ class TestCart:
         inventory.go_to_cart()
 
         cart = CartPage(logged_in_page)
+        expect(logged_in_page.locator(CartPage.CART_ITEM)).to_have_count(1)
         cart_items = cart.get_item_names()
         assert first_product in cart_items, (
             f"Produkt '{first_product}' není v košíku. Košík obsahuje: {cart_items}"
@@ -42,10 +43,11 @@ class TestCart:
         inventory.go_to_cart()
 
         cart = CartPage(logged_in_page)
-        assert cart.get_item_count() == 1, "Košík by měl mít 1 položku"
+        items = logged_in_page.locator(CartPage.CART_ITEM)
+        expect(items).to_have_count(1)
 
         cart.remove_first_item()
-        assert cart.get_item_count() == 0, "Košík by měl být prázdný po odebrání"
+        expect(items).to_have_count(0)
 
     @pytest.mark.regression
     def test_continue_shopping_returns_to_inventory(self, logged_in_page: Page) -> None:

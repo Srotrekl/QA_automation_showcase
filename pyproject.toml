@@ -10,6 +10,7 @@ markers = [
     "smoke: Quick sanity checks — run first after every change",
     "regression: Full regression suite",
     "negative: Invalid input and error handling scenarios",
+    "edge_case: Boundary conditions and unusual inputs",
     "api: REST API tests (Restful Booker)",
     "ui: Browser UI tests (SauceDemo)",
 ]

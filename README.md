@@ -2,12 +2,12 @@
 
 [![CI](https://github.com/Srotrekl/QA_automation_showcase/actions/workflows/tests.yml/badge.svg)](https://github.com/Srotrekl/QA_automation_showcase/actions/workflows/tests.yml)
 [![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-41-blue)](#test-coverage)
+[![Tests](https://img.shields.io/badge/tests-81-blue)](#test-coverage)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 End-to-end UI and REST API test suite for **SauceDemo** and **Restful Booker** — pytest, Playwright, Allure reporting, Postman/Newman, CI/CD on every push.
 
-**41 tests · UI + API · 2 browsers in CI · documented bug report**
+**81 tests (56 API, 25 UI) · 2 browsers and 3 Python versions in CI · documented bug report**
 
 ---
 
@@ -22,10 +22,10 @@ UI and API checks are a large part of everyday test automation. I built this pro
 | Skill | How it shows up |
 |---|---|
 | **UI E2E testing** | Playwright + Page Object Model across login, cart, checkout flows |
-| **REST API testing** | pytest + requests: auth, CRUD, negative scenarios (404, 403) |
-| **Test design** | Smoke / regression / negative markers; parametrised test data from JSON |
+| **REST API testing** | pytest + requests: auth, CRUD, negative and edge cases, Pydantic response validation |
+| **Test design** | Smoke / regression / negative / edge case markers; test data from JSON, CSV and Faker |
 | **Reporting** | Allure with step-level detail, screenshots on failure |
-| **CI/CD** | GitHub Actions: 2-browser matrix (Chromium, Firefox), Allure artifacts |
+| **CI/CD** | GitHub Actions: lint, API tests on Python 3.11 to 3.13, UI tests on Chromium and Firefox, Newman, Allure report artifact |
 | **Tool breadth** | Same API domain tested twice — pytest/requests + Postman/Newman |
 | **Bug reporting** | Defect documented with reproduction steps and severity |
 
@@ -35,13 +35,14 @@ UI and API checks are a large part of everyday test automation. I built this pro
 
 | Technology | Version | Purpose |
 |---|---|---|
-| **pytest** | 8.3.4 | Test runner, fixtures, markers |
-| **Playwright** | 1.49.1 | Browser automation (Page Object Model) |
-| **requests** | 2.32.3 | REST API testing |
-| **Allure** | 2.13.5 | Reporting — steps, screenshots, attachments |
-| **pydantic-settings** | 2.7.1 | Typed environment configuration |
-| **jsonschema** | 4.23.0 | API response schema validation |
-| **ruff** | 0.8.6 | Linting and formatting |
+| **pytest** | 9.0.2 | Test runner, fixtures, markers |
+| **Playwright** | 1.58.0 | Browser automation (Page Object Model) |
+| **requests** | 2.32.5 | REST API testing |
+| **Pydantic** | 2.12.5 | API response validation |
+| **Faker** | 33.3.1 | Test data generation |
+| **Allure** | 2.15.3 | Reporting: steps, screenshots, attachments |
+| **pydantic-settings** | 2.13.1 | Typed environment configuration |
+| **ruff** | 0.15.7 | Linting |
 | **GitHub Actions** | — | CI/CD pipeline |
 
 ---
@@ -52,13 +53,15 @@ UI and API checks are a large part of everyday test automation. I built this pro
 qa-automation-showcase/
 ├── config/          # Centralised env variable configuration
 ├── docs/            # Test strategy, bug report template, findings
+├── models/          # Pydantic request and response models
 ├── pages/           # Page Object Model (SauceDemo)
 ├── postman/         # Postman collection + Newman CI integration
+├── services/        # Service object for the Restful Booker API
 ├── tests/
-│   ├── api/         # REST API tests (Restful Booker)
+│   ├── api/         # REST API tests and their JSON/CSV data
 │   └── ui/          # UI E2E tests (SauceDemo)
-├── test_data/       # JSON test data files
-├── utils/           # API client, logger, Allure helpers
+├── test_data/       # UI test data
+├── utils/           # Data factory, logger, Allure helpers
 ├── .env.example     # Environment variable template
 ├── pyproject.toml   # pytest + ruff configuration
 └── requirements.txt # Pinned dependencies
@@ -98,9 +101,9 @@ pytest -m negative       # Negative scenarios
 
 ## Allure Report
 
-![Allure report – 41 tests, 100% passed](docs/assets/allure-overview.png)
+![Allure report overview](docs/assets/allure-overview.png)
 
-*Allure overview from an earlier local run, grouped by Features by stories.*
+*Allure overview from an earlier local run, before the API tests were expanded.*
 
 ```bash
 pytest --alluredir=allure-results
@@ -113,13 +116,14 @@ allure serve allure-results
 
 ## Test Coverage
 
-| Area | Smoke | Regression | Negative |
-|---|:---:|:---:|:---:|
-| Login (UI) | 2 | 1 | 4 |
-| Inventory (UI) | 2 | 6 | 1 |
-| Cart & Checkout (UI) | 2 | 2 | 3 |
-| Auth (API) | 1 | — | 1 |
-| Booking CRUD (API) | 2 | 5 | 3 |
+| Area | Tests |
+|---|---:|
+| Login (UI) | 7 |
+| Inventory (UI) | 10 |
+| Cart and checkout (UI) | 8 |
+| Auth (API) | 11 |
+| Booking create, read, update, delete (API) | 37 |
+| Health check and first basic tests (API) | 8 |
 
 Full coverage matrix: [docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md)
 
@@ -161,7 +165,7 @@ newman run postman/Restful_Booker.postman_collection.json -e postman/environment
 
 - Page Objects keep locators in one place, so a change in the page is fixed once instead of in every test.
 - A strict `xfail` test can document a known defect (BUG-001) without turning the suite red, and it reports when the defect disappears.
-- `locator.count()` does not wait for the page to render, which can make a test fail intermittently. Playwright `expect` assertions retry and are safer.
+- `locator.count()` does not wait for the page to render, which made CI fail. Playwright `expect` assertions retry until the page is ready.
 
 ## How I built it
 
@@ -169,8 +173,8 @@ This is a self-study project built with AI assistance (Claude Code). I designed 
 
 ## What I'd improve next
 
-- Replace immediate `count()` checks with `expect` assertions and get CI green again.
-- Remove `continue-on-error` from the Postman job so a failing collection fails the build.
+- Tighten the API edge case tests that accept several status codes, so each one can actually fail.
+- Publish the Allure report online so it can be opened without downloading an artifact.
 
 ---
 

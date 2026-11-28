@@ -4,7 +4,7 @@ Fixtures pro Playwright stránky s login setupem a teardown logikou.
 """
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from config.settings import settings
 from pages.inventory_page import InventoryPage
@@ -30,6 +30,7 @@ def logged_in_page(page: Page) -> Page:
     lp.open()
     lp.login(settings.UI_USERNAME, settings.UI_PASSWORD)
     page.wait_for_url("**/inventory.html")
+    expect(page.locator(InventoryPage.INVENTORY_ITEM)).to_have_count(6)
     yield page
     # Teardown — logout pokud jsme stále na SauceDemo stránce (ne na login)
     if "inventory" in page.url or "cart" in page.url or "checkout" in page.url:

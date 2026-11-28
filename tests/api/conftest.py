@@ -1,71 +1,82 @@
-"""API-specifické fixtures.
+"""Fixtures for the Restful Booker API tests."""
 
-Fixtures pro autentizaci, API klient a testovací data.
-"""
+from __future__ import annotations
 
-from typing import Any
+from pathlib import Path
 
 import pytest
+from faker import Faker
 
-from utils.api_client import BookingAPI
-from utils.logger import setup_logger
+from models.booking import CreateBookingResponse
+from services.booking_service import BookingService
+from utils.data_factory import make_booking
 
-logger = setup_logger(__name__)
-
-# Výchozí testovací booking data
-SAMPLE_BOOKING: dict[str, Any] = {
-    "firstname": "Jan",
-    "lastname": "Testovaci",
-    "totalprice": 150,
-    "depositpaid": True,
-    "bookingdates": {
-        "checkin": "2026-06-01",
-        "checkout": "2026-06-10",
-    },
-    "additionalneeds": "Breakfast",
-}
+# ---------------------------------------------------------------------------
+# Session-scoped fixtures  (created once per test run)
+# ---------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="session")
-def api_client() -> BookingAPI:
-    """Vytvoří API klient — session scope (1x za celý test run)."""
-    client = BookingAPI()
-    logger.info("API klient vytvořen: %s", client.base_url)
-    return client
-
-
-@pytest.fixture(scope="session")
-def auth_token(api_client: BookingAPI) -> str:
-    """Získá auth token — session scope (1x za celý test run)."""
-    response = api_client.auth()
-    assert response.status_code == 200, f"Auth selhala: {response.text}"
-    token = response.json()["token"]
-    logger.info("Auth token získán: %s...", token[:8])
-    return token
-
-
-@pytest.fixture()
-def booking_data() -> dict[str, Any]:
-    """Vrátí kopii sample booking dat — každý test dostane čistou kopii."""
-    import copy
-
-    return copy.deepcopy(SAMPLE_BOOKING)
-
-
-@pytest.fixture()
-def created_booking(api_client: BookingAPI, auth_token: str, booking_data: dict[str, Any]):
-    """Yield fixture — vytvoří booking, vrátí (id, data), po testu smaže.
-
-    Procvičuje: custom fixture s yield pattern (setup → yield → teardown).
+def booking_service() -> BookingService:
     """
-    response = api_client.create_booking(booking_data)
-    assert response.status_code == 200, f"Create booking selhalo: {response.text}"
-    result = response.json()
-    booking_id = result["bookingid"]
-    logger.info("Booking vytvořen: ID=%s", booking_id)
+    A single BookingService instance shared across the entire test session.
+    The underlying requests.Session reuses TCP connections to the remote host.
+    """
+    service = BookingService()
+    yield service
+    service.close()
 
-    yield booking_id, result["booking"]
 
-    # Teardown — smaž booking po testu
-    api_client.delete_booking(booking_id)
-    logger.info("Booking smazán (teardown): ID=%s", booking_id)
+@pytest.fixture(scope="session")
+def auth_token(booking_service: BookingService) -> str:
+    """
+    Authenticate once per session and cache the token.
+    All write operations (PUT, PATCH, DELETE) receive this fixture.
+    """
+    return booking_service.get_token()
+
+
+# ---------------------------------------------------------------------------
+# Function-scoped fixtures  (created fresh for each test)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def faker() -> Faker:
+    """
+    A Faker instance seeded differently per test.
+    Tests that need deterministic data should set their own seed.
+    """
+    return Faker()
+
+
+@pytest.fixture
+def created_booking(
+    booking_service: BookingService, auth_token: str, faker: Faker
+) -> CreateBookingResponse:
+    """
+    Creates a booking before the test and deletes it after, regardless of
+    test outcome. Tests that exercise DELETE should use this fixture so the
+    cleanup step is graceful (safe_delete ignores 404/405).
+
+    Returns the full CreateBookingResponse (bookingid + booking).
+    """
+    booking_data = make_booking(faker=faker)
+    response = booking_service.create_booking(booking_data)
+    assert response.status_code == 200, (
+        f"Fixture setup failed: could not create booking. "
+        f"Status: {response.status_code}, Body: {response.text}"
+    )
+    create_response = CreateBookingResponse.model_validate(response.json())
+
+    yield create_response
+
+    booking_service.safe_delete(create_response.bookingid, auth_token)
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Add the ``api`` marker to every test in this directory."""
+    here = Path(__file__).parent
+    for item in items:
+        if here in item.path.parents:
+            item.add_marker(pytest.mark.api)

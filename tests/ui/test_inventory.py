@@ -6,7 +6,7 @@ Regression testy pokrývají sorting, více produktů v košíku, detail, cross-
 
 import allure
 import pytest
-from playwright.sync_api import BrowserType, Page, Playwright
+from playwright.sync_api import BrowserType, Page, Playwright, expect
 
 from config.settings import settings
 from pages.inventory_page import InventoryPage
@@ -21,16 +21,13 @@ class TestInventorySmoke:
 
     def test_inventory_page_displays_products(self, logged_in_page: Page) -> None:
         """Po loginu se zobrazí 6 produktů na inventory stránce."""
-        inventory = InventoryPage(logged_in_page)
-        count = inventory.get_product_count()
-        assert count == 6, f"Očekáváno 6 produktů, nalezeno {count}"
+        expect(logged_in_page.locator(InventoryPage.INVENTORY_ITEM)).to_have_count(6)
 
     def test_add_product_to_cart(self, logged_in_page: Page) -> None:
         """Kliknutí na 'Add to cart' přidá produkt — badge ukazuje 1."""
         inventory = InventoryPage(logged_in_page)
         inventory.add_product_to_cart(index=0)
-        badge = inventory.get_cart_badge_count()
-        assert badge == 1, f"Cart badge ukazuje {badge}, očekáváno 1"
+        expect(logged_in_page.locator(InventoryPage.CART_BADGE)).to_have_text("1")
 
 
 @allure.feature("Inventory")
@@ -65,8 +62,7 @@ class TestInventoryRegression:
         inventory = InventoryPage(logged_in_page)
         for i in range(3):
             inventory.add_product_to_cart(index=i)
-        badge = inventory.get_cart_badge_count()
-        assert badge == 3, f"Cart badge ukazuje {badge}, očekáváno 3"
+        expect(logged_in_page.locator(InventoryPage.CART_BADGE)).to_have_text("3")
 
     def test_product_detail_page(self, logged_in_page: Page) -> None:
         """Klik na produkt otevře detail stránku s popisem a cenou."""
@@ -100,6 +96,7 @@ class TestInventoryNegative:
         login.open()
         login.login("problem_user", "secret_sauce")
         page.wait_for_url("**/inventory.html")
+        expect(page.locator(InventoryPage.INVENTORY_ITEM)).to_have_count(6)
 
         inventory = InventoryPage(page)
         srcs = inventory.get_product_image_srcs()
@@ -148,9 +145,7 @@ class TestInventoryCrossBrowser:
             page.wait_for_url("**/inventory.html")
 
             # Ověření
-            inventory = InventoryPage(page)
-            count = inventory.get_product_count()
-            assert count == 6, f"[{browser_name}] Očekáváno 6 produktů, nalezeno {count}"
+            expect(page.locator(InventoryPage.INVENTORY_ITEM)).to_have_count(6)
         finally:
             context.close()
             browser.close()
